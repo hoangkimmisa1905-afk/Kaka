@@ -52,18 +52,22 @@ struct SimState {
 inline SimState stepPhysics(SimState s, bool press, bool held, bool release) {
     if (s.dead) return s;
     auto const& ph = physicsFor(s.mode);
-    const float gravityDir = s.gravFlipped ? 1.f : -1.f;
-
     switch (s.mode) {
-        case Mode::Cube:
+        case Mode::Cube: {
+            // ph.gravity is negative in normal gravity. The old expression
+            // multiplied it by -1 for the normal orientation, accelerating
+            // the simulated Cube upwards instead of downwards.
             if (press && s.onGround) {
                 s.vy = ph.jumpVelocity * (s.gravFlipped ? -1.f : 1.f);
                 s.onGround = false;
             }
-            s.vy += ph.gravity * gravityDir * -1.f;
-            s.vy = std::max(s.vy, ph.maxFallSpeed);
+            const float gravity = s.gravFlipped ? -ph.gravity : ph.gravity;
+            s.vy += gravity;
+            if (s.gravFlipped) s.vy = std::min(s.vy, -ph.maxFallSpeed);
+            else s.vy = std::max(s.vy, ph.maxFallSpeed);
             s.y += s.vy;
             break;
+        }
         case Mode::Ship:
         case Mode::Swing:
             if (held) s.vy += ph.thrustAccel * (s.mode == Mode::Swing && s.gravFlipped ? -1.f : 1.f);
@@ -93,7 +97,7 @@ inline SimState stepPhysics(SimState s, bool press, bool held, bool release) {
             if (s.gravFlipped) s.vy = -s.vy;
             s.y += s.vy;
             break;
-        case Mode::Robot:
+        case Mode::Robot: {
             if (held && s.onGround) s.robotCharge = std::min(s.robotCharge + 1, ph.robotMaxCharge);
             if (release && s.onGround && s.robotCharge > 0) {
                 const float t = static_cast<float>(s.robotCharge) / static_cast<float>(ph.robotMaxCharge);
@@ -104,10 +108,13 @@ inline SimState stepPhysics(SimState s, bool press, bool held, bool release) {
                 s.vy = ph.robotMinJump * (s.gravFlipped ? -1.f : 1.f);
                 s.onGround = false;
             }
-            s.vy += ph.gravity * (s.gravFlipped ? -1.f : 1.f);
-            s.vy = std::max(s.vy, ph.maxFallSpeed);
+            const float gravity = s.gravFlipped ? -ph.gravity : ph.gravity;
+            s.vy += gravity;
+            if (s.gravFlipped) s.vy = std::min(s.vy, -ph.maxFallSpeed);
+            else s.vy = std::max(s.vy, ph.maxFallSpeed);
             s.y += s.vy;
             break;
+        }
         case Mode::Spider:
             if (press) {
                 s.gravFlipped = !s.gravFlipped;

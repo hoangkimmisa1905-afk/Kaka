@@ -1,3 +1,1 @@
-# Zono AutoPilot
-
-A Geometry Dash AutoPilot experiment for Android. It scans nearby level objects, simulates candidate inputs, and sends the selected action to Player 1. The status HUD shows the current decision. This is an experimental trajectory model; verify in Practice Mode before trusting a run.
+Zono AutoPilot v0.2.3 — experimental Geometry Dash AutoPilot for Android 2.2091. Cube controller and hazard scanning are under active testing.

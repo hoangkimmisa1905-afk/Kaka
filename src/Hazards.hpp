@@ -6,10 +6,11 @@ namespace Zono {
 // Common lethal object IDs used by classic and 2.2 Geometry Dash levels.
 // This is deliberately conservative; custom/decorative objects may be missed.
 inline const std::unordered_set<int> LETHAL_IDS = {
-    8, 39, 103, 392, 458, 459,                 // spikes
-    9, 61, 363, 364, 365, 366, 367, 368,      // black / slope hazards
+    8, 39, 103, 177, 178, 179, 216, 217, 218, 392, 458, 459, // classic spikes
+    9, 61, 135, 243, 244, 1711, 1712, 1713, 1714, 1715, 1719, 1720, 1721,
     183, 184, 185, 186,                        // saws
     397, 398, 399, 421, 422, 446,             // blades / wide / round hazards
+    461, 462, 463, 464, 465, 466, 467,       // slope hazards
     678, 679, 680, 681,                        // small block spikes
     1329, 1330, 1331, 1332, 1333,             // 2.2 hazard set
     1337, 1338, 1339, 1340,                   // long spikes

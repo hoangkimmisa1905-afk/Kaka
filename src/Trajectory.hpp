@@ -3,6 +3,8 @@
 #include "Physics.hpp"
 #include <algorithm>
 #include <functional>
+#include <cmath>
+#include <limits>
 #include <vector>
 
 namespace Zono {
@@ -77,6 +79,73 @@ inline TrajectoryResult simulate(
         result.states.push_back(s);
     }
     return result;
+}
+
+
+// Limit Cube planning to the first nearby hazard cluster. Requiring one jump
+// to survive the entire long look-ahead can reject a valid jump over the next
+// spike merely because another, unrelated spike appears much later. The bot
+// replans on the next game update after clearing this cluster.
+inline std::vector<SceneObject> firstHazardCluster(
+    SimState const& state,
+    std::vector<SceneObject> const& scene,
+    float clusterGap = 60.f
+) {
+    const float playerFront = state.x + state.hitboxW * 0.5f;
+    const float playerBack = state.x - state.hitboxW * 0.5f;
+    float firstLeft = std::numeric_limits<float>::infinity();
+
+    // Find the leading edge first; do not depend on the order of m_objects.
+    for (auto const& object : scene) {
+        if (!object.lethal || object.rect.right < playerBack) continue;
+        firstLeft = std::min(firstLeft, object.rect.left);
+    }
+    if (!std::isfinite(firstLeft)) return {};
+
+    // Expand the cluster transitively. Example: A is near B and B is near C,
+    // so all three belong to the same decision even if A is not near C.
+    float clusterRight = firstLeft;
+    bool expanded = true;
+    while (expanded) {
+        expanded = false;
+        for (auto const& object : scene) {
+            if (!object.lethal || object.rect.right < firstLeft) continue;
+            if (object.rect.left <= clusterRight + clusterGap && object.rect.right > clusterRight) {
+                clusterRight = object.rect.right;
+                expanded = true;
+            }
+        }
+    }
+
+    std::vector<SceneObject> result;
+    const float includeLeft = playerFront - clusterGap;
+    const float includeRight = clusterRight + clusterGap;
+    for (auto const& object : scene) {
+        // Include lethal geometry and interactive pads overlapping the same
+        // horizontal decision window, so ceiling hazards are not omitted.
+        if (object.rect.right >= includeLeft && object.rect.left <= includeRight) {
+            result.push_back(object);
+        }
+    }
+    return result;
+}
+
+inline int firstHazardHorizon(
+    SimState const& state,
+    std::vector<SceneObject> const& cluster,
+    int maxSteps,
+    int landingMarginFrames = 10
+) {
+    float farthestRight = -std::numeric_limits<float>::infinity();
+    for (auto const& object : cluster) {
+        if (object.lethal) farthestRight = std::max(farthestRight, object.rect.right);
+    }
+    if (!std::isfinite(farthestRight)) return maxSteps;
+
+    const float speed = std::max(0.5f, std::abs(state.vx));
+    const float distance = std::max(0.f, farthestRight - state.x + state.hitboxW * 0.5f);
+    const int framesToClear = static_cast<int>(std::ceil(distance / speed)) + landingMarginFrames;
+    return std::clamp(framesToClear, 18, std::max(18, maxSteps));
 }
 
 struct CubePlan {

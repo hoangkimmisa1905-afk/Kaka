@@ -15,6 +15,11 @@ jobs:
       - name: Check out project
         uses: actions/checkout@v4
 
+      - name: Run native trajectory tests
+        run: |
+          g++ -std=c++20 -O2 tests/test_trajectory.cpp -o zono_trajectory_tests
+          ./zono_trajectory_tests
+
       - name: Build Geode mod for Android64
         id: build
         uses: geode-sdk/build-geode-mod@main

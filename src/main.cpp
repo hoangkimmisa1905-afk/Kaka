@@ -24,6 +24,7 @@ struct RuntimeState {
     float measuredVX = 5.2f;
     float lastPlayerX = 0.f;
     bool haveLastPlayerX = false;
+    int botPressCount = 0;
     CCLabelBMFont* hud = nullptr;
     void reset() {
         syntheticHeld = false;
@@ -32,11 +33,15 @@ struct RuntimeState {
         measuredVX = 5.2f;
         lastPlayerX = 0.f;
         haveLastPlayerX = false;
+        botPressCount = 0;
         hud = nullptr;
     }
 };
 static RuntimeState g_runtime;
 static bool g_sendingBotInput = false;
+static int g_scannedObjectCount = 0;
+static int g_scannedLethalCount = 0;
+static float g_nearestHazardDistance = -1.f;
 
 static bool cfgEnabled() { return Mod::get()->getSettingValue<bool>("enabled"); }
 static bool cfgLockInput() { return Mod::get()->getSettingValue<bool>("lock-input"); }
@@ -88,37 +93,67 @@ static bool isBotActive(PlayLayer* pl) {
 static Rect toZonoRect(CCRect const& r) {
     return {r.getMinX(), r.getMinY(), r.getMaxX(), r.getMaxY()};
 }
-static std::vector<SceneObject> scanScene(PlayLayer* layer, float playerX, float scanWidth) {
-    std::vector<SceneObject> scene;
-    if (!layer || !layer->m_objectLayer) return scene;
-    CCArray* children = layer->m_objectLayer->getChildren();
-    if (!children) return scene;
+static bool isGameHazard(GameObject* object) {
+    if (!object) return false;
+    const auto type = object->getType();
+    // In 2.2091, GameObject::getType classifies the gameplay object, including
+    // hazard types that are not covered by a short hand-maintained ID list.
+    return type == GameObjectType::Hazard ||
+           type == GameObjectType::AnimatedHazard ||
+           isLethal(object->m_objectID);
+}
 
-    for (auto* raw : CCArrayExt<CCObject*>(children)) {
-        auto* object = dynamic_cast<GameObject*>(raw);
-        if (!object || !object->isVisible() || object->m_isDisabled) continue;
+static std::vector<SceneObject> scanScene(PlayLayer* layer, float playerX, float scanWidth, float playerRight) {
+    std::vector<SceneObject> scene;
+    g_scannedObjectCount = 0;
+    g_scannedLethalCount = 0;
+    g_nearestHazardDistance = -1.f;
+    if (!layer || !layer->m_objects) return scene;
+
+    // m_objects is Geometry Dash's level-object array. Use the same collision
+    // rectangle API as the game's collision path (getObjectRect2), not the
+    // presentation/sprite bounds.
+    CCArray* objects = layer->m_objects;
+    for (auto* raw : CCArrayExt<CCObject*>(objects)) {
+        auto* object = typeinfo_cast<GameObject*>(raw);
+        if (!object) continue;
+        ++g_scannedObjectCount;
+        if (object->m_isDisabled) continue;
+
         const int id = object->m_objectID;
-        const bool lethal = isLethal(id);
+        const bool lethal = isGameHazard(object);
         const bool pad = isPad(id);
         if (!lethal && !pad) continue;
 
-        // getObjectRect() is the game's collision rectangle, not the sprite's
-        // decorative bounding box. That also lets the planner check ceiling hazards.
-        Rect rect = toZonoRect(object->getObjectRect());
+        Rect rect = toZonoRect(object->getObjectRect2());
         if (rect.right < playerX - 20.f || rect.left > playerX + scanWidth) continue;
+
+        if (lethal) {
+            ++g_scannedLethalCount;
+            const float distance = rect.left - playerRight;
+            if (g_nearestHazardDistance < 0.f || distance < g_nearestHazardDistance) {
+                g_nearestHazardDistance = distance;
+            }
+        }
         scene.push_back({id, rect, lethal, pad, false});
     }
     return scene;
 }
 static SimState readPlayerState(PlayerObject* player, Mode mode) {
     SimState s;
-    s.x = player->getPositionX();
-    s.y = player->getPositionY();
-    s.vx = std::max(0.1f, g_runtime.measuredVX);
+    // Match the same collision-space rectangle used for level hazards so the
+    // simulated player center and obstacle bounds share a coordinate system.
+    auto box = player->getObjectRect2();
+    const float left = box.getMinX();
+    const float right = box.getMaxX();
+    const float bottom = box.getMinY();
+    const float top = box.getMaxY();
+    s.x = (left + right) * 0.5f;
+    s.y = (bottom + top) * 0.5f;
+    s.vx = std::max(0.5f, g_runtime.measuredVX);
     s.vy = static_cast<float>(player->m_yVelocity);
-    auto box = player->getObjectRect();
-    s.hitboxW = std::max(8.f, box.getMaxX() - box.getMinX());
-    s.hitboxH = std::max(8.f, box.getMaxY() - box.getMinY());
+    s.hitboxW = std::max(8.f, right - left);
+    s.hitboxH = std::max(8.f, top - bottom);
     s.surfaceY = s.y;
     s.hasSurface = player->m_isOnGround;
     s.gravFlipped = player->m_isUpsideDown;
@@ -305,6 +340,7 @@ class $modify(ZonoPlayLayer, PlayLayer) {
         g_sendingBotInput = true;
         this->handleButton(down, 1, true); // true = Player 1; false would target P2.
         g_sendingBotInput = false;
+        if (down) ++g_runtime.botPressCount;
         g_runtime.syntheticHeld = down;
     }
 
@@ -323,10 +359,26 @@ class $modify(ZonoPlayLayer, PlayLayer) {
             return;
         }
         const int steps = std::clamp(cfgSteps(), 30, 180);
-        const float scanWidth = cfgLookAhead() + static_cast<float>(steps) * std::max(0.5f, g_runtime.measuredVX);
-        auto scene = scanScene(this, player->getPositionX(), scanWidth);
         SimState state = readPlayerState(player, mode);
-        Decision decision = evaluate(mode, state, scene, steps);
+        const float scanWidth = cfgLookAhead() + static_cast<float>(steps) * std::max(0.5f, state.vx);
+        const float playerRight = state.x + state.hitboxW * 0.5f;
+        auto scene = scanScene(this, state.x, scanWidth, playerRight);
+
+        // Cube: plan against the first nearby hazard cluster, then re-plan on
+        // every update. This avoids requiring a single jump to solve several
+        // distant obstacles in one long prediction window.
+        int planningSteps = steps;
+        std::vector<SceneObject> planningScene = scene;
+        if (mode == Mode::Cube) {
+            // Only merge touching/near-touching hazards into one jump decision.
+            // A wide gap can contain a landing point where the bot should
+            // re-plan and jump again for the next obstacle.
+            planningScene = firstHazardCluster(state, scene, 12.f);
+            if (!planningScene.empty()) {
+                planningSteps = firstHazardHorizon(state, planningScene, steps, 12);
+            }
+        }
+        Decision decision = evaluate(mode, state, planningScene, planningSteps);
 
         if (mode == Mode::Robot) {
             if (decision.hold && state.onGround) ++g_runtime.robotChargeFrames;
@@ -341,8 +393,16 @@ class $modify(ZonoPlayLayer, PlayLayer) {
         }
         if (g_runtime.jumpCooldown > 0) --g_runtime.jumpCooldown;
 
-        char label[80];
-        std::snprintf(label, sizeof(label), "ZONO AUTOPILOT | %s", decision.text);
+        char label[112];
+        if (mode == Mode::Cube) {
+            std::snprintf(label, sizeof(label), "ZONO | %s | O:%d H:%d D:%.0f VX:%.1f G:%d J:%d",
+                          decision.text, g_scannedObjectCount, g_scannedLethalCount,
+                          g_nearestHazardDistance, state.vx, state.onGround ? 1 : 0,
+                          g_runtime.botPressCount);
+        } else {
+            std::snprintf(label, sizeof(label), "ZONO | %s | OBJ:%d HAZ:%d",
+                          decision.text, g_scannedObjectCount, g_scannedLethalCount);
+        }
         setBotStatus(label, decision.color);
     }
 
@@ -357,14 +417,17 @@ class $modify(ZonoPlayLayer, PlayLayer) {
             releaseBotInput();
             setBotStatus("ZONO AUTOPILOT | PLATFORMER NOT SUPPORTED", {255, 150, 80});
         } else if (m_player1 && !m_player1->m_isDead) {
-            const float x = m_player1->getPositionX();
+            const auto playerBox = m_player1->getObjectRect2();
+            const float x = (playerBox.getMinX() + playerBox.getMaxX()) * 0.5f;
             if (!g_runtime.haveLastPlayerX) {
-                const float estimated = static_cast<float>(std::abs(m_player1->m_playerSpeed)) * std::max(dt, 0.008f);
-                g_runtime.measuredVX = std::clamp(estimated, 1.f, 30.f);
+                // m_playerSpeed is a speed multiplier, not a world-units/frame
+                // velocity. Use a conservative 1x fallback until the first
+                // measured displacement is available.
+                g_runtime.measuredVX = std::clamp(std::abs(static_cast<float>(m_player1->m_playerSpeed)) * 4.5f, 2.5f, 12.f);
                 g_runtime.haveLastPlayerX = true;
             } else {
                 const float dx = std::abs(x - g_runtime.lastPlayerX);
-                if (dx > 0.15f && dx < 60.f) g_runtime.measuredVX = dx;
+                if (dx > 0.15f && dx < 60.f) g_runtime.measuredVX = std::clamp(dx, 1.f, 30.f);
             }
             g_runtime.lastPlayerX = x;
             processAutoPilot();
@@ -397,5 +460,5 @@ class $modify(ZonoPlayLayer, PlayLayer) {
 };
 
 $on_mod(Loaded) {
-    log::info("Zono AutoPilot v0.2.0 loaded: trajectory planner, P1 input routing and manual-input lock ready.");
+    log::info("Zono AutoPilot v0.2.3 loaded: corrected Cube gravity, collision-space scanning, and first-cluster planning.");
 }
