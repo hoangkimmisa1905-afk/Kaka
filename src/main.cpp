@@ -110,9 +110,9 @@ static std::vector<SceneObject> scanScene(PlayLayer* layer, float playerX, float
     g_nearestHazardDistance = -1.f;
     if (!layer || !layer->m_objects) return scene;
 
-    // m_objects is Geometry Dash's level-object array. Use the same collision
-    // rectangle API as the game's collision path (getObjectRect2), not the
-    // presentation/sprite bounds.
+    // m_objects is Geometry Dash's level-object array. getObjectRect() is the
+    // no-argument collision-rectangle wrapper; in 2.2091 it forwards the
+    // object's sprite width/height scales to getObjectRect2(float, float).
     CCArray* objects = layer->m_objects;
     for (auto* raw : CCArrayExt<CCObject*>(objects)) {
         auto* object = typeinfo_cast<GameObject*>(raw);
@@ -125,7 +125,7 @@ static std::vector<SceneObject> scanScene(PlayLayer* layer, float playerX, float
         const bool pad = isPad(id);
         if (!lethal && !pad) continue;
 
-        Rect rect = toZonoRect(object->getObjectRect2());
+        Rect rect = toZonoRect(object->getObjectRect());
         if (rect.right < playerX - 20.f || rect.left > playerX + scanWidth) continue;
 
         if (lethal) {
@@ -141,9 +141,9 @@ static std::vector<SceneObject> scanScene(PlayLayer* layer, float playerX, float
 }
 static SimState readPlayerState(PlayerObject* player, Mode mode) {
     SimState s;
-    // Match the same collision-space rectangle used for level hazards so the
-    // simulated player center and obstacle bounds share a coordinate system.
-    auto box = player->getObjectRect2();
+    // Match the same collision-space rectangle used for level hazards. The
+    // no-argument getObjectRect() wrapper applies the PlayerObject's own scales.
+    auto box = player->getObjectRect();
     const float left = box.getMinX();
     const float right = box.getMaxX();
     const float bottom = box.getMinY();
@@ -417,7 +417,7 @@ class $modify(ZonoPlayLayer, PlayLayer) {
             releaseBotInput();
             setBotStatus("ZONO AUTOPILOT | PLATFORMER NOT SUPPORTED", {255, 150, 80});
         } else if (m_player1 && !m_player1->m_isDead) {
-            const auto playerBox = m_player1->getObjectRect2();
+            const auto playerBox = m_player1->getObjectRect();
             const float x = (playerBox.getMinX() + playerBox.getMaxX()) * 0.5f;
             if (!g_runtime.haveLastPlayerX) {
                 // m_playerSpeed is a speed multiplier, not a world-units/frame

@@ -5,9 +5,9 @@
   },
   "id": "zono.autopilot",
   "name": "Zono AutoPilot",
-  "version": "v0.2.3",
+  "version": "v0.2.4",
   "developer": "Zono",
-  "description": "Geometry Dash AutoPilot with corrected Cube trajectory simulation, hazard scanning and near-cluster planning.",
+  "description": "Geometry Dash AutoPilot with corrected 2.2091 collision-rectangle API calls.",
   "settings": {
     "enabled": {
       "type": "bool",
