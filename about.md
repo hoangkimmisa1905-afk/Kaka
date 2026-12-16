@@ -1,1 +1,2 @@
-Zono AutoPilot v0.2.4 — experimental Geometry Dash AutoPilot for Android 2.2091. Cube controller and hazard scanning are under active testing.
+# Zono AutoPilot v0.3.0
+Cube-first reactive AutoPilot diagnostic build for Geometry Dash Android 2.2091 / Geode 6.1.0.

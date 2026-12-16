@@ -19,6 +19,8 @@ jobs:
         run: |
           g++ -std=c++20 -O2 tests/test_trajectory.cpp -o zono_trajectory_tests
           ./zono_trajectory_tests
+          g++ -std=c++20 -O2 tests/test_cube_controller.cpp -o zono_cube_controller_tests
+          ./zono_cube_controller_tests
 
       - name: Build Geode mod for Android64
         id: build

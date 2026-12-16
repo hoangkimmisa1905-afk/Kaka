@@ -5,20 +5,20 @@
   },
   "id": "zono.autopilot",
   "name": "Zono AutoPilot",
-  "version": "v0.2.4",
+  "version": "v0.3.0",
   "developer": "Zono",
-  "description": "Geometry Dash AutoPilot with corrected 2.2091 collision-rectangle API calls.",
+  "description": "Cube-first reactive AutoPilot for Geometry Dash 2.2091 with direct Player 1 input and live diagnostics.",
   "settings": {
     "enabled": {
       "type": "bool",
       "name": "Enable AutoPilot",
-      "description": "Automatically control supported modes when a level starts.",
+      "description": "Enable the Cube AutoPilot when a non-platformer level starts.",
       "default": true
     },
     "lock-input": {
       "type": "bool",
       "name": "Lock Manual Jump Input",
-      "description": "Ignore player jump/touch input while AutoPilot controls Player 1.",
+      "description": "Block manual Player 1 jump input while the AutoPilot is active.",
       "default": true
     },
     "trajectory-steps": {
@@ -31,11 +31,11 @@
     },
     "look-ahead-px": {
       "type": "float",
-      "name": "Extra Scan Distance",
-      "description": "Extra level distance to scan for hazards.",
-      "default": 120.0,
-      "min": 40.0,
-      "max": 800.0
+      "name": "Scan Distance Boost",
+      "description": "Extra safety distance added to the hazard scan.",
+      "default": 250.0,
+      "min": 100.0,
+      "max": 1200.0
     },
     "show-overlay": {
       "type": "bool",
@@ -46,41 +46,6 @@
     "mode-cube": {
       "type": "bool",
       "name": "Cube",
-      "default": true
-    },
-    "mode-ship": {
-      "type": "bool",
-      "name": "Ship",
-      "default": true
-    },
-    "mode-ball": {
-      "type": "bool",
-      "name": "Ball",
-      "default": true
-    },
-    "mode-ufo": {
-      "type": "bool",
-      "name": "UFO",
-      "default": true
-    },
-    "mode-wave": {
-      "type": "bool",
-      "name": "Wave",
-      "default": true
-    },
-    "mode-robot": {
-      "type": "bool",
-      "name": "Robot",
-      "default": true
-    },
-    "mode-spider": {
-      "type": "bool",
-      "name": "Spider",
-      "default": true
-    },
-    "mode-swing": {
-      "type": "bool",
-      "name": "Swing",
       "default": true
     }
   }
