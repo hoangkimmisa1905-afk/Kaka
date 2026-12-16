@@ -3,7 +3,7 @@
 
 using namespace geode::prelude;
 
-// v0.1.2 is still a build/load verification version.
+// v0.1.3 is still a build/load verification version.
 // It does not control the player yet.
 class $modify(ZonoPlayLayer, PlayLayer) {
     void postUpdate(float dt) {
@@ -20,5 +20,5 @@ class $modify(ZonoPlayLayer, PlayLayer) {
 };
 
 $on_mod(Loaded) {
-    log::info("Zono AutoPilot v0.1.2 loaded.");
+    log::info("Zono AutoPilot v0.1.3 loaded.");
 }

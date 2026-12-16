@@ -1,11 +1,11 @@
 {
-  "geode": "v6.1.0",
+  "geode": "6.1.0",
   "gd": {
     "android": "2.2091"
   },
   "id": "zono.autopilot",
   "name": "Zono AutoPilot",
-  "version": "v0.1.2",
+  "version": "v0.1.3",
   "developer": "Zono",
   "description": "Experimental Geometry Dash autopilot framework for Android."
 }
