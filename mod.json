@@ -5,7 +5,7 @@
   },
   "id": "zono.autopilot",
   "name": "Zono AutoPilot",
-  "version": "v0.1.1",
+  "version": "v0.1.2",
   "developer": "Zono",
   "description": "Experimental Geometry Dash autopilot framework for Android."
 }

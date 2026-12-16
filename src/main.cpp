@@ -3,24 +3,22 @@
 
 using namespace geode::prelude;
 
-// v0.1.1 is a build/load test only. It does not control the player yet.
-// Keeping this hook passive makes it possible to verify that the Android64
-// binary is loaded before adding movement logic and collision prediction.
+// v0.1.2 is still a build/load verification version.
+// It does not control the player yet.
 class $modify(ZonoPlayLayer, PlayLayer) {
     void postUpdate(float dt) {
         PlayLayer::postUpdate(dt);
 
-        // Planned AI stages (not implemented in this starter build):
-        // 1. Read player mode, gravity, speed, and current movement state.
-        // 2. Inspect nearby level objects and collision geometry, including
-        //    ceiling hazards as well as floor hazards.
+        // Planned AutoPilot stages:
+        // 1. Read player mode, gravity, speed, and movement state.
+        // 2. Inspect nearby level objects and hitboxes, including ceiling hazards.
         // 3. Simulate candidate input sequences over a short prediction window.
-        // 4. Reject any path whose swept player hitbox intersects lethal geometry.
-        // 5. Send the first safe input through the game's normal input path.
+        // 4. Reject paths that intersect lethal geometry.
+        // 5. Apply the first safe input and re-plan on the next update.
         (void)dt;
     }
 };
 
 $on_mod(Loaded) {
-    log::info("Zono AutoPilot v0.1.1 loaded on the current Geode platform.");
+    log::info("Zono AutoPilot v0.1.2 loaded.");
 }

@@ -1,10 +1,8 @@
 # Changelog
 
-## v0.1.1
-- Removed a stray leading character from `src/main.cpp`.
-- Updated CMake minimum version to 3.25.
-- Added a GitHub Actions workflow to build an Android64 `.geode` package.
-- Kept gameplay behavior passive for load verification.
+## v0.1.2
+- Fixed CMake setup order by adding the Geode SDK before calling `setup_geode_mod`.
+- Kept the build/load verification scope; gameplay automation is not implemented yet.
 
-## v0.1.0
-- Initial source skeleton.
+## v0.1.1
+- Corrected the initial C++ source formatting and added an Android64 GitHub Actions workflow.
