@@ -1,9 +1,8 @@
 # Changelog
 
-## v0.1.3
-- Work around the Geode v6.1.0 CMake version-check mismatch by writing `6.1.0` (without the leading `v`) in the `geode` field of `mod.json`.
-- Update project and runtime version labels to v0.1.3.
-
-## v0.1.2
-- Load the Geode SDK before calling `setup_geode_mod`.
-- Add Android64 GitHub Actions build workflow.
+## v0.2.0
+- Replaced the no-op observation skeleton with an active trajectory-based controller.
+- Routes synthetic input explicitly to Player 1.
+- Blocks manual Player 1 jump input while the AutoPilot is controlling the current mode (configurable).
+- Adds floor/ceiling hazard trajectory checks and a status HUD.
+- Adds mod logo and mode/prediction settings.

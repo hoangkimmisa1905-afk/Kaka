@@ -1,11 +1,24 @@
 {
   "geode": "6.1.0",
-  "gd": {
-    "android": "2.2091"
-  },
+  "gd": { "android": "2.2091" },
   "id": "zono.autopilot",
   "name": "Zono AutoPilot",
-  "version": "v0.1.3",
+  "version": "v0.2.0",
   "developer": "Zono",
-  "description": "Experimental Geometry Dash autopilot framework for Android."
+  "description": "Trajectory-based Geometry Dash auto-player with player-input lock.",
+  "settings": {
+    "enabled": { "type": "bool", "name": "Enable AutoPilot", "description": "Automatically control supported modes when a level starts.", "default": true },
+    "lock-input": { "type": "bool", "name": "Lock Manual Jump Input", "description": "Ignore player jump/touch input while AutoPilot controls Player 1.", "default": true },
+    "trajectory-steps": { "type": "int", "name": "Prediction Frames", "description": "How many simulated frames to inspect ahead.", "default": 90, "min": 30, "max": 180 },
+    "look-ahead-px": { "type": "float", "name": "Extra Scan Distance", "description": "Extra level distance to scan for hazards.", "default": 120.0, "min": 40.0, "max": 800.0 },
+    "show-overlay": { "type": "bool", "name": "Show Status HUD", "description": "Show the current AutoPilot decision at the top of the level.", "default": true },
+    "mode-cube": { "type": "bool", "name": "Cube", "default": true },
+    "mode-ship": { "type": "bool", "name": "Ship", "default": true },
+    "mode-ball": { "type": "bool", "name": "Ball", "default": true },
+    "mode-ufo": { "type": "bool", "name": "UFO", "default": true },
+    "mode-wave": { "type": "bool", "name": "Wave", "default": true },
+    "mode-robot": { "type": "bool", "name": "Robot", "default": true },
+    "mode-spider": { "type": "bool", "name": "Spider", "default": true },
+    "mode-swing": { "type": "bool", "name": "Swing", "default": true }
+  }
 }
